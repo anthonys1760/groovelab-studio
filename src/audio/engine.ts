@@ -1,5 +1,6 @@
 import * as Tone from "tone";
-import { buildSchedule, scheduleKey, sliceForExport, type ScheduledEvent } from "./schedule";
+import { buildSchedule, scheduleKey, sliceForExport, soundingEvents, type ScheduledEvent } from "./schedule";
+import { unlockAudioContext } from "./unlock";
 import { encodeWavPcm16 } from "./wav";
 import type { ExportWindow } from "../lib/exportWindow";
 import type { Lane, LaneColor, TakeId } from "../types";
@@ -35,7 +36,7 @@ function createInstruments(connect: Connect): InstrumentRack {
     noise: { type: "white" },
     envelope: { attack: 0.001, decay: 0.12, sustain: 0, release: 0.04 },
   });
-  snare.volume.value = -12;
+  snare.volume.value = -8;
   connect("drums", snare);
 
   const hatFilter = new Tone.Filter({ type: "highpass", frequency: 7000, Q: 0.7 });
@@ -44,7 +45,7 @@ function createInstruments(connect: Connect): InstrumentRack {
     noise: { type: "white" },
     envelope: { attack: 0.001, decay: 0.03, sustain: 0, release: 0.01 },
   });
-  hat.volume.value = -16;
+  hat.volume.value = -11;
   hat.connect(hatFilter);
 
   const openFilter = new Tone.Filter({ type: "highpass", frequency: 4500, Q: 0.5 });
@@ -71,14 +72,14 @@ function createInstruments(connect: Connect): InstrumentRack {
     modulation: { type: "square" },
     modulationEnvelope: { attack: 0.002, decay: 0.18, sustain: 0, release: 0.2 },
   });
-  rhodes.volume.value = -10;
+  rhodes.volume.value = -6;
   connect("midi", rhodes);
 
   const pad = new Tone.PolySynth(Tone.Synth, {
     oscillator: { type: "triangle" },
     envelope: { attack: 0.06, decay: 0.3, sustain: 0.55, release: 0.5 },
   });
-  pad.volume.value = -16;
+  pad.volume.value = -11;
   connect("backing", pad);
 
   const pluck = new Tone.PolySynth(Tone.Synth, {
@@ -92,7 +93,7 @@ function createInstruments(connect: Connect): InstrumentRack {
     trigger(event, time, laneOf) {
       const velocity = Math.max(0.05, Math.min(1, event.velocity));
       if (event.laneId === laneOf("drums")) {
-        if (event.voice === "kick") kick.triggerAttackRelease("C1", event.duration, time, velocity);
+        if (event.voice === "kick") kick.triggerAttackRelease("C2", event.duration, time, velocity);
         else if (event.voice === "snare") snare.triggerAttackRelease(event.duration, time, velocity);
         else if (event.voice === "hat") hat.triggerAttackRelease(event.duration, time, velocity);
         else if (event.voice === "openhat") openHat.triggerAttackRelease(event.duration, time, velocity);
@@ -125,11 +126,13 @@ export class StudioEngine {
   private ready = false;
   private snapshot: EngineSnapshot | null = null;
   private limiter: Tone.Limiter | null = null;
+  private meter: Tone.Meter | null = null;
   private channels = new Map<string, Tone.Channel>();
   private rack: InstrumentRack | null = null;
   private preview: Tone.PolySynth | null = null;
   private parts: Tone.Part[] = [];
   private partKey = "";
+  private loopBound = false;
 
   isReady(): boolean {
     return this.ready;
@@ -141,13 +144,28 @@ export class StudioEngine {
   }
 
   async resume(): Promise<void> {
-    await Tone.start();
+    await unlockAudioContext();
     if (!this.ready) {
       this.limiter = new Tone.Limiter(-3).connect(Tone.getDestination());
+      this.meter = new Tone.Meter({ normalRange: true, smoothing: 0.2 });
+      this.limiter.connect(this.meter);
+      this.bindLoopCatchUp();
       this.ready = true;
     }
     if (this.snapshot) this.apply(this.snapshot);
     this.ensurePreview();
+  }
+
+  contextState(): AudioContextState {
+    return Tone.getContext().state;
+  }
+
+  /** Peak magnitude on the master bus, 0–1. */
+  getOutputPeak(): number {
+    if (!this.meter) return 0;
+    const value = this.meter.getValue();
+    if (Array.isArray(value)) return Math.max(0, ...value.map((sample) => Math.abs(sample)));
+    return Math.abs(value);
   }
 
   currentSeconds(): number {
@@ -157,12 +175,17 @@ export class StudioEngine {
 
   seek(seconds: number): void {
     if (!this.ready) return;
-    Tone.getTransport().seconds = Math.max(0, seconds);
+    const next = Math.max(0, seconds);
+    Tone.getTransport().seconds = next;
+    if (Tone.getTransport().state === "started") this.triggerSoundingAt(next);
   }
 
   play(): void {
     if (!this.ready) return;
-    Tone.getTransport().start();
+    const transport = Tone.getTransport();
+    const seconds = Math.max(0, transport.seconds);
+    transport.start();
+    this.triggerSoundingAt(seconds);
   }
 
   pause(): void {
@@ -294,6 +317,43 @@ export class StudioEngine {
     const midiId = laneOf(this.snapshot.lanes, "midi");
     const midiChannel = midiId ? this.channels.get(midiId) : undefined;
     this.preview.connect(midiChannel ?? this.limiter);
+  }
+
+  private bindLoopCatchUp(): void {
+    if (this.loopBound) return;
+    Tone.getTransport().on("loop", this.onTransportLoop);
+    this.loopBound = true;
+  }
+
+  private onTransportLoop = (): void => {
+    const snapshot = this.snapshot;
+    if (!snapshot?.loopOn) return;
+    this.triggerSoundingAt(snapshot.loopStartSec);
+  };
+
+  /**
+   * Tone.Part only fires note-ons. Starting at 00:20.4 sits inside bar-length
+   * Rhodes / pad notes whose attacks already passed, so catch them up.
+   */
+  triggerSoundingAt(seconds: number): void {
+    const snapshot = this.snapshot;
+    const rack = this.rack;
+    if (!snapshot || !rack) return;
+    const held = soundingEvents(
+      buildSchedule({
+        bpm: snapshot.bpm,
+        lanes: snapshot.lanes,
+        clips: snapshot.clips,
+        notes: snapshot.notes,
+        activeTake: snapshot.activeTake,
+      }),
+      seconds,
+    );
+    if (held.length === 0) return;
+    const now = Tone.now();
+    for (const event of held) {
+      rack.trigger({ ...event, duration: event.remaining }, now, (color) => laneOf(snapshot.lanes, color));
+    }
   }
 
   private rearm(snapshot: EngineSnapshot): void {

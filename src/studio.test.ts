@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSchedule, sliceForExport } from "./audio/schedule";
+import { buildSchedule, sliceForExport, soundingEvents } from "./audio/schedule";
 import { blobToBytes, encodeWavPcm16, type PcmBuffer } from "./audio/wav";
 import { demoClips, demoLanes, demoNotes } from "./data/demoProject";
 import { computeBarWidth } from "./lib/barWidth";
@@ -118,6 +118,19 @@ describe("schedule", () => {
     const plucks = buildSchedule({ ...input, activeTake: "B" }).filter((event) => event.voice === "pluck");
     expect(pads).toHaveLength(64);
     expect(plucks).toHaveLength(128);
+  });
+
+  it("catches Rhodes and pad notes already sounding at the parked 00:20.4 playhead", () => {
+    const events = buildSchedule({ ...input, activeTake: "A" });
+    const bar = secondsPerBar(124);
+    expect(20.4 % bar).not.toBeCloseTo(0, 1);
+    const held = soundingEvents(events, 20.4);
+    const rhodes = held.filter((event) => event.voice === "rhodes").map((event) => event.pitch).sort((a, b) => (a ?? 0) - (b ?? 0));
+    const pads = held.filter((event) => event.voice === "pad");
+    expect(rhodes).toEqual([53, 57, 60, 64]);
+    expect(pads).toHaveLength(4);
+    expect(held.every((event) => event.remaining > 0.02 && event.remaining < event.duration)).toBe(true);
+    expect(soundingEvents(events, 8 * bar).some((event) => event.voice === "rhodes")).toBe(false);
   });
 
   it("repeats a loop region to fill an export", () => {

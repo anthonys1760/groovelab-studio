@@ -196,3 +196,20 @@ export function scheduleKey(input: ScheduleInput): string {
     .join(",");
   return `${input.bpm}|${input.activeTake}|${laneKey}|${clipKey}|${noteKey}`;
 }
+
+export type SoundingEvent = ScheduledEvent & { remaining: number };
+
+/**
+ * Events whose note-on already passed `timeSec` but whose duration still covers it.
+ * Tone.Part will not retrigger those if Transport starts in the middle of a bar.
+ */
+export function soundingEvents(events: ScheduledEvent[], timeSec: number): SoundingEvent[] {
+  const sounding: SoundingEvent[] = [];
+  for (const event of events) {
+    const remaining = event.seconds + event.duration - timeSec;
+    if (event.seconds < timeSec - 1e-4 && remaining > 0.02) {
+      sounding.push({ ...event, remaining });
+    }
+  }
+  return sounding;
+}
