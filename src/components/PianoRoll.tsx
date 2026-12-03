@@ -2,6 +2,7 @@ import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
 import { KEYBOARD_LABELS } from "../lib/laneStyle";
 import { clamp } from "../lib/math";
 import { chordName, clipLocalRatio, isBlackPitch, noteName, pitchesAtTime, pitchesInBar } from "../lib/notes";
+import { scaleMembership, type ScaleMembership } from "../lib/scales";
 import { floorToStep, ticksPerStep } from "../lib/time";
 import { HIGH_PITCH, LOW_PITCH, ROLL_ROWS, TICKS_PER_BAR, type MidiNote } from "../types";
 import { useStudio } from "../store/studioStore";
@@ -144,6 +145,11 @@ export function PianoRoll() {
           const pitch = HIGH_PITCH - row;
           const black = isBlackPitch(pitch);
           const hit = sounding.has(pitch);
+          const membership = state.scaleHighlightOn
+            ? scaleMembership(pitch, state.transport.musicalKey)
+            : null;
+          const showLabel =
+            !black && (KEYBOARD_LABELS.has(pitch) || membership === "root");
           return (
             <button
               key={pitch}
@@ -162,7 +168,8 @@ export function PianoRoll() {
                   !black && (hit ? "bg-midi-waveform" : "bg-key-white"),
                 )}
               >
-                {!black && KEYBOARD_LABELS.has(pitch) ? noteName(pitch) : ""}
+                {showLabel ? noteName(pitch) : ""}
+                <ScaleKeyMark membership={membership} black={black} />
               </span>
             </button>
           );
@@ -199,16 +206,23 @@ export function PianoRoll() {
           {Array.from({ length: ROLL_ROWS }, (_, row) => {
             const pitch = HIGH_PITCH - row;
             const black = isBlackPitch(pitch);
+            const membership = state.scaleHighlightOn
+              ? scaleMembership(pitch, state.transport.musicalKey)
+              : null;
             return (
               <div
                 key={pitch}
                 className={cn(
                   "absolute left-0 right-0 h-3 border-b border-gridline-row",
-                  black && "bg-gridline-roll-black",
+                  rollRowFill(black, membership),
                   pitch % 12 === 0 && "border-line",
                 )}
                 style={{ top: row * 12 }}
-              />
+              >
+                {membership === "root" ? (
+                  <span aria-hidden className="absolute inset-y-0 left-0 w-0.5 bg-scale-root-mark" />
+                ) : null}
+              </div>
             );
           })}
           {notes.map((note) => (
@@ -246,6 +260,34 @@ export function PianoRoll() {
         </div>
       </div>
     </div>
+  );
+}
+
+function rollRowFill(black: boolean, membership: ScaleMembership | null): string | false {
+  if (!membership) return black && "bg-gridline-roll-black";
+  if (membership === "root") return black ? "bg-scale-root-black" : "bg-scale-root";
+  if (membership === "in") return black ? "bg-scale-in-black" : "bg-scale-in";
+  return black ? "bg-scale-out-black" : "bg-scale-out";
+}
+
+function ScaleKeyMark({
+  membership,
+  black,
+}: {
+  membership: ScaleMembership | null;
+  black: boolean;
+}) {
+  if (membership !== "root" && membership !== "in") return null;
+  const root = membership === "root";
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "absolute top-1/2 -translate-y-1/2 rounded-pill",
+        black ? "right-0.5 h-1 w-1" : root ? "left-1 h-1.5 w-1.5" : "left-1 h-1 w-1",
+        root ? "bg-scale-root-mark" : "bg-scale-in-mark",
+      )}
+    />
   );
 }
 

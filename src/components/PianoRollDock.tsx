@@ -20,6 +20,24 @@ export function PianoRollDock() {
         <div className="ml-auto flex items-center gap-1.5">
           <button
             type="button"
+            aria-label={`Scale highlight ${state.transport.musicalKey}`}
+            aria-pressed={state.scaleHighlightOn}
+            onClick={() => dispatch({ type: "toggle-scale-highlight" })}
+            className={cn(
+              "inline-flex h-6 items-center gap-1 rounded-md border px-2 text-xs font-semibold",
+              state.scaleHighlightOn
+                ? "border-midi-border-ui bg-midi-soft text-midi-waveform"
+                : "border-line bg-input text-ink-secondary",
+              focusRing,
+            )}
+          >
+            <span
+              className={cn("h-1.5 w-1.5 rounded-pill", state.scaleHighlightOn ? "bg-midi-waveform" : "bg-ink-muted")}
+            />
+            Scale: {state.transport.musicalKey}
+          </button>
+          <button
+            type="button"
             aria-label="Record"
             aria-pressed={state.transport.isRecording}
             onClick={() => dispatch({ type: "toggle-record" })}

@@ -1,4 +1,5 @@
 import { pitchesAtTime, soundingCaption, WHITE_KEY_CAPS, noteName } from "../lib/notes";
+import { scaleMembership } from "../lib/scales";
 import { useStudio } from "../store/studioStore";
 import { cn, focusRing, Kbd } from "./ui";
 
@@ -38,6 +39,9 @@ export function ComputerKeyboardBar() {
         {WHITE_KEY_CAPS.map((key) => {
           const pitch = (state.octave + 1) * 12 + key.offset;
           const hit = lit.has(pitch);
+          const membership = state.scaleHighlightOn
+            ? scaleMembership(pitch, state.transport.musicalKey)
+            : null;
           return (
             <button
               key={key.code}
@@ -50,12 +54,25 @@ export function ComputerKeyboardBar() {
                 "flex h-[34px] w-11 flex-col items-center justify-center rounded-lg border font-mono",
                 hit
                   ? "border-midi-solid bg-midi-solid text-ink-on shadow-key-cap-hit"
-                  : "border-line bg-header text-ink-primary shadow-key-cap",
+                  : membership === "root"
+                    ? "border-midi-border-ui bg-midi-soft text-ink-primary shadow-key-cap"
+                    : membership === "in"
+                      ? "border-midi-border-ui bg-header text-ink-primary shadow-key-cap"
+                      : "border-line bg-header text-ink-primary shadow-key-cap",
                 focusRing,
               )}
             >
               <b className="text-md font-bold leading-none">{key.code}</b>
-              <span className={cn("text-2xs leading-none", hit ? "text-ink-on" : "text-ink-secondary")}>
+              <span
+                className={cn(
+                  "text-2xs leading-none",
+                  hit
+                    ? "text-ink-on"
+                    : membership === "root" || membership === "in"
+                      ? "text-midi-waveform"
+                      : "text-ink-secondary",
+                )}
+              >
                 {noteName(pitch)}
               </span>
             </button>

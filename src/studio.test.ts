@@ -178,6 +178,20 @@ describe("reducer", () => {
     const nudged = studioReducer(start, { type: "nudge-clip", steps: 1, resize: false });
     expect(nudged.clips.find((item) => item.id === "midi-c")?.startTick).toBe((clip?.startTick ?? 0) + 120);
   });
+
+  it("toggles scale highlight independently of the musical key", () => {
+    const start = createInitialState();
+    expect(start.scaleHighlightOn).toBe(false);
+    expect(start.transport.musicalKey).toBe("A min");
+    const on = studioReducer(start, { type: "toggle-scale-highlight" });
+    expect(on.scaleHighlightOn).toBe(true);
+    const keyed = studioReducer(on, { type: "set-key", musicalKey: "C maj" });
+    expect(keyed.scaleHighlightOn).toBe(true);
+    expect(keyed.transport.musicalKey).toBe("C maj");
+    const off = studioReducer(keyed, { type: "toggle-scale-highlight" });
+    expect(off.scaleHighlightOn).toBe(false);
+    expect(off.transport.musicalKey).toBe("C maj");
+  });
 });
 
 describe("lane contrast", () => {
