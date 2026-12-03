@@ -147,6 +147,19 @@
   --color-key-black: #1C1F2A;
   --color-key-label: #12141A;          /* AA 12.04:1 on white keys */
 
+  /* Piano-roll scale highlight — MIDI cyan + canvas, not a new hue.
+     Row washes are decorative lane shading (not text). Marks are
+     midi-waveform / midi-solid so they stay on-palette and meet 3:1
+     UI contrast on canvas / white keys. */
+  --color-scale-root-row: rgba(6, 182, 212, 0.20);         /* midi-solid @ 20% */
+  --color-scale-root-row-black: rgba(6, 182, 212, 0.12);
+  --color-scale-in-row: rgba(6, 182, 212, 0.08);
+  --color-scale-in-row-black: rgba(6, 182, 212, 0.045);
+  --color-scale-out-row: rgba(9, 10, 13, 0.42);            /* canvas overlay */
+  --color-scale-out-row-black: rgba(9, 10, 13, 0.62);
+  --color-scale-root-mark: #67E8F9;                        /* midi-waveform */
+  --color-scale-in-mark: rgba(6, 182, 212, 0.85);          /* midi-solid */
+
   /* ---- Typography ---- */
   --font-sans: "Inter", "Roboto", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", "Roboto Mono", monospace;

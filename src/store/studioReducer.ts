@@ -53,6 +53,8 @@ export type StudioState = {
   generateError: string | null;
   history: HistoryEntry[];
   computerPianoOn: boolean;
+  /** Highlight in-scale / root lanes on the piano roll for the project key. */
+  scaleHighlightOn: boolean;
   octave: number;
   quantize: Quantize;
   /** When on, transport loop follows the selected MIDI clip. */
@@ -102,6 +104,7 @@ export function createInitialState(composerOpen = true): StudioState {
     generateError: null,
     history: demoHistory(),
     computerPianoOn: true,
+    scaleHighlightOn: false,
     octave: 4,
     quantize: "1/16",
     clipLoopOn: false,
@@ -152,6 +155,7 @@ export type StudioAction =
   | { type: "use-seed"; take: TakeId }
   | { type: "set-octave"; octave: number }
   | { type: "toggle-computer-piano" }
+  | { type: "toggle-scale-highlight" }
   | { type: "cycle-quantize" }
   | { type: "toggle-clip-loop" }
   | { type: "add-note"; note: MidiNote }
@@ -379,6 +383,8 @@ export function studioReducer(state: StudioState, action: StudioAction): StudioS
       return { ...state, octave: clamp(Math.round(action.octave), 1, 6) };
     case "toggle-computer-piano":
       return { ...state, computerPianoOn: !state.computerPianoOn, heldPitches: [] };
+    case "toggle-scale-highlight":
+      return { ...state, scaleHighlightOn: !state.scaleHighlightOn };
     case "cycle-quantize": {
       const index = QUANTIZE_CYCLE.indexOf(state.quantize);
       const quantize = QUANTIZE_CYCLE[(index + 1) % QUANTIZE_CYCLE.length] ?? "1/16";

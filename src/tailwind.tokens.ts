@@ -128,6 +128,16 @@ export const studioTheme = {
       black: v("--color-key-black", "#1C1F2A"),
       label: v("--color-key-label", "#12141A"),
     },
+    scale: {
+      root: v("--color-scale-root-row", "rgba(6, 182, 212, 0.20)"),
+      "root-black": v("--color-scale-root-row-black", "rgba(6, 182, 212, 0.12)"),
+      in: v("--color-scale-in-row", "rgba(6, 182, 212, 0.08)"),
+      "in-black": v("--color-scale-in-row-black", "rgba(6, 182, 212, 0.045)"),
+      out: v("--color-scale-out-row", "rgba(9, 10, 13, 0.42)"),
+      "out-black": v("--color-scale-out-row-black", "rgba(9, 10, 13, 0.62)"),
+      "root-mark": v("--color-scale-root-mark", "#67E8F9"),
+      "in-mark": v("--color-scale-in-mark", "rgba(6, 182, 212, 0.85)"),
+    },
   },
   fontFamily: {
     sans: v("--font-sans", '"Inter", "Roboto", system-ui, sans-serif'),
