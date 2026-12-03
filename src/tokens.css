@@ -1,0 +1,251 @@
+/* ==========================================================================
+   Studio — Concept C tokens (locked MVP direction)
+   "Suno Studio Timeline-First"
+
+   Source of truth for CSS. tailwind.tokens.ts mirrors these 1:1 via
+   `var(--token, <fallback>)` bindings. Change both together.
+
+   Derived from /workspace/suno-web-app/mock-c/styles.css and
+   /workspace/suno-web-app/concept-c-suno-studio-1440.png. Hex and rgba
+   values match the mock; a few semantic aliases (elevated, muted, border
+   scale, hover, focus, motion, z-index) are added for the production shell
+   and called out below.
+
+   Concept A tokens are preserved at:
+     concept-a-tokens.css
+     concept-a-tailwind.tokens.ts
+
+   Contrast (WCAG 2.2 AA: 4.5:1 body/small text, 3:1 large text and UI):
+     PASS body/small on canvas, rail, header, panel, card, input, elevated:
+       --color-text-primary   (#ECEEF3)  13.95–17.05:1
+       --color-text-secondary (#A3A9B8)   6.88–8.41:1
+     PASS body/small on accent solids:
+       --color-on-accent (#0A0B0F) on amber 9.16:1, cyan 8.10:1,
+       rose 5.36:1, violet 4.97:1, green 8.63:1
+       --color-on-cyan-note (#03232B) on cyan 6.76:1, cyan-light 11.33:1
+     PASS body/small for status labels on their soft/mixed button fills:
+       rec text #FDA4AF, ready text #86EFAC, composer toggle #D8B4FE,
+       send-to-composer #67E8F9, take-A subtitle #FCD34D
+     DECORATIVE / DISABLED ONLY (below 4.5:1 on these surfaces):
+       --color-text-muted (#6B7280)  3.35–4.09:1 — never the only
+       copy that carries meaning.
+     Known mock exception to fix in production:
+       Unselected MIDI clip headers use #FFFFFF on #0E8FA6 (~3.82:1, fail
+       AA for the 10.5px title). Use --color-on-accent on
+       --color-midi-solid (8.10:1), matching the selected-clip state.
+     Playhead is white (#FFFFFF), not amber — follows the locked mock so
+     the line stays visible across all four lane colors. Loop brace, loop
+     shade, export and Generate CTAs stay amber.
+   ========================================================================== */
+:root {
+  /* ---- Surfaces ---- */
+  --color-canvas: #090A0D;             /* arrange canvas; mock --arrange */
+  --color-rail: #12141A;               /* track headers + status strip; mock --head */
+  --color-header: #181B23;             /* top transport bar; mock --bar */
+  --color-panel: #181B23;              /* right drawer + piano-roll dock chrome; mock --bar */
+  --color-card: #12141A;               /* A/B take cards, compact wells; mock --head */
+  --color-input: #0E1015;              /* fields, readouts, piano-roll grid bg; mock --input */
+  --color-elevated: #16222A;           /* selected MIDI track header (mock hardcoded) */
+
+  /* Gridlines (arrangement + piano roll) */
+  --color-gridline: #262A36;           /* mock --grid; also used as subtle border */
+  --color-gridline-bar: #323847;       /* mock --grid-2; barlines + default border */
+  --color-gridline-beat: rgba(38, 42, 54, 0.50); /* quarter-beat / 16th subdivisions */
+  --color-gridline-row: rgba(38, 42, 54, 0.60);  /* piano-roll row hairline */
+  --color-roll-row-black: rgba(255, 255, 255, 0.025);
+
+  /* ---- Borders ---- */
+  --color-border-subtle: #262A36;      /* hairlines on canvas (alias of gridline) */
+  --color-border: #323847;             /* default control / card border (alias of gridline-bar) */
+  --color-border-strong: #323847;      /* Concept C is a two-step scale; strong == default */
+  --color-border-focus: #F59E0B;
+
+  /* ---- Text ---- */
+  --color-text-primary: #ECEEF3;       /* AA body/small: PASS on all surfaces */
+  --color-text-secondary: #A3A9B8;     /* AA body/small: PASS on all surfaces */
+  --color-text-muted: #6B7280;         /* AA body/small: FAIL — decorative/disabled only */
+  --color-on-accent: #0A0B0F;          /* ink on amber / rose / violet / green / cyan fills; mock --ink */
+  --color-on-cyan-note: #03232B;       /* MIDI note labels on cyan blocks */
+
+  /* ---- Semantic accents ---- */
+  /* Amber: primary CTA, loop brace, active take, transport loop */
+  --color-amber: #F59E0B;
+  --color-amber-hover: #FBBF24;        /* also AI Backing waveform in the mock */
+  --color-amber-light: #FCD34D;        /* Take A subtitle / emphasis text */
+  --color-amber-soft: rgba(245, 158, 11, 0.12);
+  --color-amber-soft-strong: rgba(245, 158, 11, 0.14); /* vibe preset selected fill */
+  --color-amber-border: rgba(245, 158, 11, 0.60);
+  --color-amber-border-strong: rgba(245, 158, 11, 0.85);
+  --color-on-amber: #0A0B0F;           /* alias of --color-on-accent */
+
+  /* Green: MIDI / computer-keys ready */
+  --color-green: #22C55E;              /* mock --ready */
+  --color-green-hover: #4ADE80;
+  --color-green-light: #86EFAC;        /* "Computer Piano ON" label */
+  --color-green-soft: rgba(34, 197, 94, 0.12);
+  --color-green-border: rgba(34, 197, 94, 0.45);
+  --color-on-green: #0A0B0F;
+
+  /* Red: record / destructive */
+  --color-red: #EF4444;                /* mock --rec */
+  --color-red-hover: #F87171;
+  --color-red-light: #FDA4AF;          /* Rec button label */
+  --color-red-soft: rgba(239, 68, 68, 0.12);
+  --color-red-border: rgba(239, 68, 68, 0.60);
+  --color-on-red: #0A0B0F;
+
+  /* Playhead (white in the locked mock — see file header) */
+  --color-playhead: #FFFFFF;
+
+  /* ---- Track / stem lane palette ---- */
+  /* Each lane: solid, fill, border, glow (+ waveform & on-solid from the mock). */
+
+  /* Lane 1 — Drums · 909 */
+  --color-drums-solid: #F43F5E;
+  --color-drums-fill: rgba(244, 63, 94, 0.14);
+  --color-drums-border: rgba(244, 63, 94, 0.85);
+  --color-drums-glow: rgba(244, 63, 94, 0.40);
+  --color-drums-waveform: #FB7185;
+  --color-drums-on: #0A0B0F;
+
+  /* Lane 2 — Sub Bass */
+  --color-bass-solid: #A855F7;
+  --color-bass-fill: rgba(168, 85, 247, 0.14);
+  --color-bass-border: rgba(168, 85, 247, 0.85);
+  --color-bass-glow: rgba(168, 85, 247, 0.40);
+  --color-bass-waveform: #C084FC;
+  --color-bass-on: #0A0B0F;
+  --color-bass-light: #D8B4FE;         /* AI Composer toggle label; AA on panel */
+  --color-bass-soft: rgba(168, 85, 247, 0.14);
+  --color-bass-border-ui: rgba(168, 85, 247, 0.60); /* toggle / softer UI chrome */
+
+  /* Lane 3 — MIDI Chords · Rhodes (selected in the mock) */
+  --color-midi-solid: #06B6D4;
+  --color-midi-fill: rgba(6, 182, 212, 0.10);
+  --color-midi-fill-selected: rgba(6, 182, 212, 0.18);
+  --color-midi-border: rgba(6, 182, 212, 0.70);
+  --color-midi-border-selected: #67E8F9;
+  --color-midi-glow: rgba(6, 182, 212, 0.40);
+  --color-midi-waveform: #67E8F9;      /* also selected-note / key-hit fill */
+  --color-midi-on: #0A0B0F;
+  --color-midi-header: #0E8FA6;        /* unselected clip header; see contrast exception */
+  --color-midi-key-hit: #0E7490;       /* pressed black key */
+  --color-midi-soft: rgba(6, 182, 212, 0.14);
+  --color-midi-border-ui: rgba(6, 182, 212, 0.60);
+
+  /* Lane 4 — AI Backing (amber, shares the primary accent) */
+  --color-backing-solid: #F59E0B;      /* alias of --color-amber */
+  --color-backing-fill: rgba(245, 158, 11, 0.12);
+  --color-backing-border: rgba(245, 158, 11, 0.85);
+  --color-backing-glow: rgba(245, 158, 11, 0.25);
+  --color-backing-waveform: #FBBF24;
+  --color-backing-on: #0A0B0F;
+
+  /* ---- Piano keys ---- */
+  --color-key-white: #CDD1DB;
+  --color-key-white-edge: #9AA0AE;
+  --color-key-black: #1C1F2A;
+  --color-key-label: #12141A;          /* AA 12.04:1 on white keys */
+
+  /* ---- Typography ---- */
+  --font-sans: "Inter", "Roboto", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Roboto Mono", monospace;
+  --font-numeric: tabular-nums;        /* apply to BPM, timecode, bars, dB, durations */
+
+  --text-2xs: 10px;                    /* kbd, loop-brace, gain dB, 16th labels */
+  --text-xs: 11px;                     /* secondary captions, loop selector, clip titles */
+  --text-sm: 12px;                     /* transport buttons, chips, lane subtitles */
+  --text-base: 13px;                   /* app body (html font-size in the mock) */
+  --text-md: 14px;                     /* project title, drawer heading, Generate CTA */
+  --text-lg: 15px;                     /* timecode readout */
+  --text-xl: 20px;
+
+  --leading-tight: 1.2;
+  --leading-normal: 1.45;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-extrabold: 800;             /* CTAs, clip headers, take badges — used in the mock */
+  --tracking-caps: 0.06em;             /* "TRACKS", "PIANO ROLL", "VIBE PRESETS" */
+  --tracking-title: -0.005em;
+  --tracking-timecode: 0.02em;
+
+  /* ---- Spacing (4px base) ---- */
+  --space-0-5: 2px;
+  --space-1: 4px;
+  --space-1-5: 6px;
+  --space-2: 8px;
+  --space-2-5: 10px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* ---- Layout shell (1440×960 desktop reference) ----
+     52 + 462 + 406 + 40 = 960 when the composer drawer is open.
+     Timeline vs. piano-roll dock is a resizable split in production;
+     these heights are the mock's default, not a fixed lock. */
+  --top-bar-h: 52px;
+  --track-header-w: 210px;
+  --composer-drawer-w: 325px;
+  --timeline-h: 462px;                 /* default arrangement height; resizable */
+  --ruler-row-h: 36px;
+  --piano-roll-dock-h: 406px;          /* toolbar + roll + computer-keyboard bar */
+  --dock-toolbar-h: 38px;
+  --piano-roll-h: 318px;               /* C3–C5 (25 rows × 12px) + 18px bar ruler */
+  --keyboard-bar-h: 50px;
+  --status-bar-h: 40px;
+  --roll-key-w: 64px;
+  --roll-ruler-h: 18px;
+  --roll-row-h: 12px;                  /* 1 semitone; MIDI 48 (C3) through 72 (C5) inclusive */
+  --bar-w: 54px;                       /* default zoom: 1 bar. See HANDOFF for the 17-bar fit note. */
+  --color-strip-w: 5px;                /* track-header color rail */
+  --transport-btn-h: 32px;
+
+  /* ---- Radii ---- */
+  --radius-xs: 3px;                    /* kbd, gain bar, mute/solo in a pinch */
+  --radius-sm: 4px;                    /* M/S buttons, loop-brace corners, key nibs */
+  --radius-md: 6px;                    /* dock chips, take-card buttons, badges */
+  --radius-lg: 7px;                    /* transport buttons, clips, caps, vibe chips */
+  --radius-xl: 9px;                    /* prompt, Generate CTA, seed row */
+  --radius-2xl: 10px;                  /* take cards */
+  --radius-pill: 999px;
+
+  /* ---- Shadows / glows ---- */
+  --shadow-ready-dot: 0 0 8px rgba(34, 197, 94, 0.85);
+  --shadow-playhead: 0 0 8px rgba(255, 255, 255, 0.70);
+  --shadow-cta: 0 0 22px rgba(245, 158, 11, 0.25);
+  --shadow-take-active: 0 0 0 1px rgba(245, 158, 11, 0.35), 0 0 20px rgba(245, 158, 11, 0.15);
+  --shadow-midi-selected: 0 0 0 1px rgba(6, 182, 212, 0.50), 0 0 22px rgba(6, 182, 212, 0.40);
+  --shadow-midi-note: 0 0 10px rgba(6, 182, 212, 0.50);
+  --shadow-midi-note-hot: 0 0 14px rgba(103, 232, 249, 0.85);
+  --shadow-key-cap: 0 2px 0 #050608;
+  --shadow-key-cap-hit: 0 0 14px rgba(6, 182, 212, 0.60), 0 2px 0 #0E7490;
+  --shadow-focus: 0 0 0 2px #090A0D, 0 0 0 4px #F59E0B;
+  --shadow-drums-glow: 0 0 22px rgba(244, 63, 94, 0.40);
+  --shadow-bass-glow: 0 0 22px rgba(168, 85, 247, 0.40);
+  --shadow-midi-glow: 0 0 22px rgba(6, 182, 212, 0.40);
+  --shadow-backing-glow: 0 0 22px rgba(245, 158, 11, 0.25);
+
+  /* ---- Z-index ---- */
+  --z-base: 0;
+  --z-clip: 1;
+  --z-roll-notes: 2;
+  --z-loop-brace: 3;
+  --z-playhead: 6;
+  --z-dock: 10;
+  --z-status: 20;
+  --z-topbar: 40;
+  --z-drawer: 50;
+  --z-popover: 60;
+  --z-toast: 70;
+  --z-modal: 80;
+
+  /* ---- Motion ---- */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-drawer: 240ms;
+}
